@@ -1,0 +1,27 @@
+<!-- pwa:app-launch -->
+<script>
+// Open PDFs passed in by Windows (installed app set as the default PDF app, or "Open with").
+(() => {
+  const open = async files => {
+    files = (files || []).filter(Boolean);
+    if (!files.length) return;
+    for (let i = 0; i < 150 && !(window.pdfjsLib && window.PDFLib); i++) await new Promise(r => setTimeout(r, 100));
+    // Hand the files to the app's own Open box, the same path as File > Open.
+    const input = document.getElementById('fOpen');
+    if (!input) return;
+    const dt = new DataTransfer();
+    files.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  };
+  window.__pdfStudioOpen = open;
+  const waiting = window.__pdfStudioLaunch;
+  if (waiting && waiting.length) open(waiting.splice(0));
+  if ('launchQueue' in window && !window.__pdfStudioLaunchConsumer) {
+    window.__pdfStudioLaunchConsumer = true;
+    launchQueue.setConsumer(async params => {
+      if (params.files && params.files.length) open(await Promise.all(params.files.map(h => h.getFile())));
+    });
+  }
+})();
+</script>
