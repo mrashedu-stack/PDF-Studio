@@ -25,3 +25,95 @@
   }
 })();
 </script>
+<!-- pwa:app-buttons -->
+<style>
+#pwaD{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;max-width:min(520px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#pwaD::backdrop{background:rgba(0,0,0,.45)}
+#pwaD .pw{padding:20px 22px}
+#pwaD h2{font:800 28px/1.05 'Sofia Sans Condensed',sans-serif;margin:0 0 10px}
+#pwaD p{margin:0 0 10px;color:var(--mut)}
+#pwaD ol{margin:0 0 14px;padding-left:22px;line-height:1.55}
+#pwaD b{color:var(--ink)}
+#pwaD .pwb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 22px 18px}
+#pwaD .pwb a,#pwaD .pwb button{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:9px;font-weight:600;border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;background:none;cursor:pointer;font:inherit}
+#pwaD .pwb .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+[data-pwa][hidden]{display:none!important}
+.pwa-cta{margin-top:-10px}
+.pwa-cta button{font-size:15px;min-height:42px}
+</style>
+<script>
+// "Install as desktop app" and "Make default PDF reader" buttons (start screen and File menu).
+(() => {
+  const isWin = /Windows/i.test(navigator.userAgent);
+  const isEdge = /Edg\//.test(navigator.userAgent);
+  const installed = () => matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)').matches;
+  let promptEvt = window.__pdfStudioInstallEvt || null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvt = window.__pdfStudioInstallEvt = e; refresh(); });
+  window.addEventListener('appinstalled', () => { promptEvt = window.__pdfStudioInstallEvt = null; refresh(); showDefault(true); });
+
+  const dlg = document.createElement('dialog');
+  dlg.id = 'pwaD';
+  document.body.appendChild(dlg);
+  const show = (title, html, actions) => {
+    dlg.innerHTML = `<div class="pw"><h2>${title}</h2>${html}</div><div class="pwb">${actions || ''}<button data-x>Close</button></div>`;
+    dlg.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => dlg.close()));
+    dlg.open ? null : dlg.showModal();
+  };
+
+  const showInstallHelp = () => show('Install as desktop app',
+    `<p>Your browser didn't offer the install window right now. You can install PDF Studio from the browser menu:</p>
+     <ol>${isEdge
+       ? '<li>Click the <b>…</b> menu at the top right of Edge.</li><li>Choose <b>Apps</b> &gt; <b>Install this site as an app</b>.</li><li>Click <b>Install</b>.</li>'
+       : '<li>Click the <b>install icon</b> at the right end of the address bar, or open the <b>⋮</b> menu.</li><li>Choose <b>Cast, save and share</b> &gt; <b>Install page as app</b>.</li><li>Click <b>Install</b>.</li>'}</ol>
+     <p>If PDF Studio is already installed, open it from the Start menu instead. Installing needs Microsoft Edge or Google Chrome.</p>`);
+
+  const install = async () => {
+    if (installed()) return showDefault();
+    if (!promptEvt) return showInstallHelp();
+    const e = promptEvt; promptEvt = window.__pdfStudioInstallEvt = null;
+    e.prompt();
+    const { outcome } = await e.userChoice;
+    refresh();
+    if (outcome === 'accepted') showDefault(true);
+  };
+
+  function showDefault(justInstalled) {
+    const first = justInstalled ? '<p><b>PDF Studio is installed.</b> One more step makes it open every PDF you double-click.</p>'
+      : installed() ? '' : '<p><b>First install PDF Studio</b> with the "Install as desktop app" button. Windows only lists installed apps.</p>';
+    if (!isWin) return show('Make default PDF reader', first +
+      '<p>Open your computer\'s settings for default apps, find the .pdf file type, and choose PDF Studio.</p>');
+    show('Make default PDF reader', first +
+      `<ol><li>Click <b>Open Default apps</b> below (allow the browser to open Settings).</li>
+       <li>In the search box under <b>Set a default for a file type or link type</b>, type <b>.pdf</b>.</li>
+       <li>Click the app shown under .pdf, choose <b>PDF Studio</b>, then <b>Set default</b>.</li>
+       <li>Double-click any PDF. The first time, click <b>Allow</b> so PDF Studio can open it.</li></ol>
+       <p>Browsers aren't allowed to change your default apps themselves, so this last choice is yours to make in Windows.</p>`,
+      '<a class="pri" href="ms-settings:defaultapps">Open Default apps</a>');
+  }
+
+  const btns = [];
+  const make = (tag, cls, label, fn, kind) => {
+    const b = document.createElement(tag);
+    if (cls) b.className = cls;
+    b.textContent = label;
+    b.dataset.pwa = kind;
+    b.addEventListener('click', e => { e.stopPropagation(); const m = b.closest('.menu'); if (m) m.hidden = true; fn(); });
+    btns.push(b);
+    return b;
+  };
+  const cta = document.querySelector('#empty .cta');
+  if (cta) {
+    const row = document.createElement('div');
+    row.className = 'cta pwa-cta';
+    row.append(make('button', '', 'Install as desktop app', install, 'install'), make('button', '', 'Make default PDF reader', () => showDefault(), 'default'));
+    cta.after(row);
+  }
+  const menu = document.getElementById('fileM');
+  if (menu) menu.append(document.createElement('hr'), make('button', '', 'Install as desktop app…', install, 'install'), make('button', '', 'Make default PDF reader…', () => showDefault(), 'default'));
+
+  function refresh() { btns.forEach(b => { if (b.dataset.pwa === 'install') b.hidden = installed(); }); }
+  matchMedia('(display-mode: standalone)').addEventListener?.('change', refresh);
+  refresh();
+})();
+</script>
+<!-- /pwa:app-body -->

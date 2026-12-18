@@ -17,4 +17,6 @@ if ('launchQueue' in window) {
     else window.__pdfStudioLaunch.push(...files);
   });
 }
+// Keep the browser's install offer so the app's "Install as desktop app" button can use it.
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__pdfStudioInstallEvt = e; });
 </script>
