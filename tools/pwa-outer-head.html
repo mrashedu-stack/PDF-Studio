@@ -1,0 +1,20 @@
+<!-- pwa:outer -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141110">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>
+// Installed app: catch PDFs Windows hands to PDF Studio (default app / "Open with")
+// while the password screen is showing, and keep them until the app is unlocked.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__pdfStudioLaunch = [];
+if ('launchQueue' in window) {
+  window.__pdfStudioLaunchConsumer = true;
+  launchQueue.setConsumer(async params => {
+    if (!params.files || !params.files.length) return;
+    const files = await Promise.all(params.files.map(h => h.getFile()));
+    if (window.__pdfStudioOpen) window.__pdfStudioOpen(files);
+    else window.__pdfStudioLaunch.push(...files);
+  });
+}
+</script>
