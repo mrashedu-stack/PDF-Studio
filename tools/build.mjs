@@ -23,8 +23,12 @@ const insertBefore = (html, tag, text, last) => {
 };
 
 let plain = readFileSync(src, 'utf8');
-if (!plain.includes('<!-- pwa:app -->')) plain = insertBefore(plain, '</head>', part('pwa-app-head.html'), false);
-if (!plain.includes('<!-- pwa:app-launch -->')) plain = insertBefore(plain, '</body>', part('pwa-app-body.html'), true);
+// Take out pieces added by an earlier build, so the current ones are used.
+plain = plain.replace(/<!-- pwa:app -->[\s\S]*?<!-- \/pwa:app -->\n?/, '')
+             .replace(/<!-- pwa:app-launch -->[\s\S]*?<!-- \/pwa:app-body -->\n?/, '');
+if (plain.includes('<!-- pwa:app')) throw new Error('Found older PWA pieces without end markers; remove them from the plain HTML first.');
+plain = insertBefore(plain, '</head>', part('pwa-app-head.html'), false);
+plain = insertBefore(plain, '</body>', part('pwa-app-body.html'), true);
 
 const tmp = mkdtempSync(join(tmpdir(), 'pdf-studio-'));
 try {
